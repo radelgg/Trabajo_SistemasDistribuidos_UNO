@@ -38,26 +38,31 @@ public class ServidorUno {
         }
     }
 
-    private static SalaPartida obtenerOcrearSalaPara(int numJugadores) {
+    // Busca una sala con hueco (o la crea) y mete al jugador. Devuelve null si el nombre ya esta cogido
+    private static SalaPartida entrarEnSala(String nombre, int numJugadores, PrintWriter salida) {
         synchronized (LOCK_SALAS) {
             for (SalaPartida sala : salas) {
                 if (sala.getTamanoObjetivo() == numJugadores && sala.puedeAceptarJugador()) {
-                    sala.reservarHueco();
+                    if (sala.tieneJugador(nombre)) {
+                        return null;
+                    }
+                    sala.unirse(nombre, salida);
                     return sala;
                 }
             }
 
             SalaPartida nuevaSala = new SalaPartida(numJugadores);
-            nuevaSala.reservarHueco();
+            nuevaSala.unirse(nombre, salida);
             salas.add(nuevaSala);
             System.out.println("Creada nueva sala para " + numJugadores + " jugadores.");
             return nuevaSala;
         }
     }
-
-    private static void limpiarSalaSiVacia(SalaPartida sala) {
+    
+    // Quita de la lista las salas vacias y las de partidas terminadas
+    private static void limpiarSala(SalaPartida sala) {
         synchronized (LOCK_SALAS) {
-            if (sala.estaVaciaYNoIniciada()) {
+            if (sala.sePuedeBorrar()) {
                 salas.remove(sala);
             }
         }
@@ -65,6 +70,8 @@ public class ServidorUno {
 
     private static class AtenderCliente implements Runnable {
         private final Socket socket;
+        private String nombre = null;
+        private SalaPartida sala = null;
 
         public AtenderCliente(Socket socket) {
             this.socket = socket;
@@ -79,35 +86,58 @@ public class ServidorUno {
             ) {
                 salida.println("BIENVENIDO|Conexion establecida con el servidor de UNO.");
 
-                String mensaje;
-                while ((mensaje = entrada.readLine()) != null) {
-                    System.out.println("Cliente dice: " + mensaje);
+                boolean conectado = true;
+                while (conectado) {
+                	String mensaje = entrada.readLine();
 
-                    if ("SALIR".equalsIgnoreCase(mensaje.trim())) {
-                        salida.println("ADIOS|Desconectando del servidor...");
-                        break;
+                    if (mensaje == null) {
+                    	conectado = false;
                     }
-
-                    if (!mensaje.startsWith("BUSCAR_PARTIDA|")) {
-                        salida.println("ERROR|Comando no reconocido.");
-                        continue;
+                    else {
+                    	System.out.println("Cliente dice: " + mensaje);
+                        conectado = procesarMensaje(mensaje.trim(), salida);
                     }
-
-                    procesarBusquedaPartida(mensaje, salida);
                 }
             } catch (IOException e) {
                 System.err.println("Cliente desconectado: " + e.getMessage());
             }
         }
+        
+        // devuelve false cuando el cliente quiere desconectarse
+        private boolean procesarMensaje(String mensaje, PrintWriter salida) {
+            String[] partes = mensaje.split("\\|");
+            switch (partes.length == 0 ? "" : partes[0].toUpperCase()) {
+                case "SALIR":
+                    salida.println("ADIOS|Desconectando del servidor...");
+                    return false;
+                case "BUSCAR_PARTIDA":
+                    buscarPartida(partes, salida);
+                    break;
+                case "JUGAR":
+                case "ROBAR":
+                case "PASAR":
+                case "ESTADO":
+                    procesarJugada(partes, salida);
+                    break;
+                default:
+                    salida.println("ERROR|Comando no reconocido.");
+                    break;
+            }
+            return true;
+        }
 
-        private void procesarBusquedaPartida(String mensaje, PrintWriter salida) {
-            String[] partes = mensaje.split("\\|", 3);
-            if (partes.length < 3) {
+        private void buscarPartida(String[] partes, PrintWriter salida) {
+        	if (estaJugando()) {
+                salida.println("ERROR|Ya estas en una partida.");
+                return;
+            }
+        	
+        	if (partes.length != 3) {
                 salida.println("ERROR|Formato de busqueda incorrecto.");
                 return;
             }
 
-            String nombre = partes[1].trim();
+            nombre = partes[1].trim();
             int numJugadores;
             try {
                 numJugadores = Integer.parseInt(partes[2].trim());
@@ -116,25 +146,78 @@ public class ServidorUno {
                 return;
             }
 
-            if (nombre.isEmpty() || nombre.contains("|")
-                    || numJugadores < MIN_JUGADORES || numJugadores > MAX_JUGADORES) {
+            if (nombre.isEmpty() || nombre.contains("|") || numJugadores < MIN_JUGADORES || numJugadores > MAX_JUGADORES) {
                 salida.println("ERROR|Datos invalidos para buscar partida.");
                 return;
             }
 
-            SalaPartida sala = obtenerOcrearSalaPara(numJugadores);
-            salida.println("ESPERANDO|Buscando sala y esperando jugadores...");
-            boolean iniciada = sala.registrarYEsperarInicio(nombre, salida);
-
-            if (iniciada) {
-                salida.println("PARTIDA_LISTA|Se han conectado los " + numJugadores
-                        + " jugadores. ¡Empieza la partida!");
-            } else {
-                sala.cancelarSiAbandonaAntesDeIniciar(nombre);
-                limpiarSalaSiVacia(sala);
-                salida.println("SIN_JUGADORES|Para una partida de " + numJugadores
-                        + " jugadores no hay suficientes jugadores. Volviendo al menu principal...");
+            sala = entrarEnSala(nombre, numJugadores, salida);
+            if (sala == null) {
+                salida.println("ERROR|Ya hay un jugador que se llama " + nombre + " en esa sala.");
+                return;
             }
+
+            if (!sala.esperarInicio(nombre)) {
+                limpiarSala(sala);
+                sala = null;
+                salida.println("SIN_JUGADORES|Para una partida de " + numJugadores + " jugadores no hay suficientes jugadores. Volviendo al menu principal...");
+            }
+        }
+        
+        private void procesarJugada(String[] partes, PrintWriter salida) {
+            if (!estaJugando()) {
+                salida.println("ERROR|No estas en ninguna partida.");
+                return;
+            }
+
+            switch (partes[0].toUpperCase()) {
+                case "JUGAR":
+                    jugarCarta(partes, salida);
+                    break;
+                case "ROBAR":
+                    sala.robar(nombre);
+                    break;
+                case "PASAR":
+                    sala.pasar(nombre);
+                    break;
+                default: // ESTADO
+                    sala.enviarEstado(nombre);
+                    break;
+            }
+
+            if (sala.estaTerminada()) {
+                limpiarSala(sala);
+            }
+        }
+
+        // JUGAR|indice   o   JUGAR|indice|COLOR
+        private void jugarCarta(String[] partes, PrintWriter salida) {
+            if (partes.length < 2) {
+                salida.println("ERROR|Falta el numero de la carta.");
+                return;
+            }
+            int indice;
+            try {
+                indice = Integer.parseInt(partes[1].trim());
+            } catch (NumberFormatException e) {
+                salida.println("ERROR|El numero de la carta no es valido.");
+                return;
+            }
+
+            Color color = null;
+            if (partes.length >= 3) {
+                try {
+                    color = Color.valueOf(partes[2].trim().toUpperCase());
+                } catch (IllegalArgumentException e) {
+                    salida.println("ERROR|Color no valido. Usa ROJO, AZUL, VERDE o AMARILLO.");
+                    return;
+                }
+            }
+            sala.jugar(nombre, indice, color);
+        }
+
+        private boolean estaJugando() {
+            return sala != null && !sala.estaTerminada();
         }
     }
 }
