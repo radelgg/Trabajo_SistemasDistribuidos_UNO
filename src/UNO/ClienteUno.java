@@ -72,6 +72,12 @@ public class ClienteUno {
             if (estado.getFase() != Fase.JUGANDO) {
                 return;
             }
+            if (linea.equalsIgnoreCase("ABANDONAR")) {
+                estado.setFase(Fase.ESPERANDO);
+                out.println("ABANDONAR");
+                estado.esperarRespuesta();
+                return;
+            }
             if (!linea.isEmpty()) {
                 enviarComando(linea.toUpperCase().split("\\s+"), out);
             }
@@ -99,7 +105,7 @@ public class ClienteUno {
                 out.println(palabras[0]);
                 break;
             default:
-                System.out.println("Comandos: JUGAR numero [COLOR], ROBAR, PASAR, ESTADO");
+                System.out.println("Comandos: JUGAR [numero color], ROBAR, PASAR, ESTADO, ABANDONAR");
                 break;
         }
     }
@@ -221,6 +227,7 @@ public class ClienteUno {
                     System.out.println("\n¡TODO LISTO! " + texto + " Empieza la partida.");
                     estado.setFase(Fase.JUGANDO);
                     break;
+                case "ABANDONADO":
                 case "SIN_JUGADORES":
                     System.out.println("\n" + texto);
                     estado.setFase(Fase.MENU);

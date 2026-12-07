@@ -116,6 +116,10 @@ public class ServidorUno {
                 case "BUSCAR_PARTIDA":
                     buscarPartida(partes, salida);
                     break;
+                case "ABANDONAR":
+                    abandonarPartida();
+                    salida.println("ABANDONADO|Has abandonado la partida.");
+                    break;
                 case "JUGAR":
                 case "ROBAR":
                 case "PASAR":
