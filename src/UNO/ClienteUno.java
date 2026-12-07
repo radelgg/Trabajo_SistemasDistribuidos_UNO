@@ -109,6 +109,7 @@ public class ClienteUno {
                     return num;
                 }
             } catch (NumberFormatException e) {
+            	System.out.println("'" + texto + "' no es un numero.");
                 // Se vuelve a pedir el numero
             }
             System.out.println("Numero no valido. Introduce un valor entre "

@@ -29,7 +29,7 @@ public class ServidorUno {
                 Socket cliente = servidor.accept();
                 System.out.println("Cliente conectado desde: " + cliente.getInetAddress());
                 Runnable tarea =new AtenderCliente(cliente);
-                pool.submit(tarea);
+                pool.execute(tarea);
             }
         } catch (IOException e) {
             System.err.println("Error en el servidor: " + e.getMessage());

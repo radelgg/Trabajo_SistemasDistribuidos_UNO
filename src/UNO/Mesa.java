@@ -12,8 +12,9 @@ public class Mesa {
     private final List<Jugador> jugadores = new ArrayList<>();
     private Color colorActivo;
     private int turnoActual = 0;
-    private int direccion = 1; // 1 = horario, -1 = antihorario, para cuando haya cambio de sentido
+    private int direccion = 1; // 1 = horario, -1 = antihorario (para cuando haya cambio de sentido)
     private Jugador ganador = null;
+    private boolean yaHaRobado = false; // si el jugador actual ya ha robado en este turno
 
     public void agregarJugador(String nombre) {
         jugadores.add(new Jugador(nombre));
@@ -34,6 +35,7 @@ public class Mesa {
         turnoActual = 0;
         direccion = 1;
         ganador = null;
+        yaHaRobado = false;
 
         for (Jugador j : jugadores) {
             j.getMano().clear();
@@ -202,26 +204,31 @@ public class Mesa {
     }
     
     
- //jugador roba una carta y la añade a la mano del jugador sin avanzar turno(puede jugarla)
+ //jugador roba una carta y la añade a la mano del jugador sin avanzar turno (puede jugarla)
     public Carta robarCarta(Jugador jugador) {
-        if (ganador != null || jugador != getJugadorActual()) {
+        if (ganador != null || jugador != getJugadorActual() || yaHaRobado) {
             return null;
         }
-        Carta robada = robarDelMazo();
-        if (robada == null) {
-            avanzarTurno(1);
-            return null;
-        }
+        yaHaRobado = true;
+        Carta robada = robarDelMazo(); // null si no quedan cartas: el jugador podrá pasar
         jugador.recibirCarta(robada);
         return robada;
     }
 
     // el jugador decide no jugar la carta robada y pasa su turno
-    public void pasarTurno(Jugador jugador) {
-        if (ganador == null && jugador == getJugadorActual()) {
-            avanzarTurno(1);
+    public boolean pasarTurno(Jugador jugador) {
+        if (ganador != null || jugador != getJugadorActual() || !yaHaRobado) {
+            return false;
         }
+        avanzarTurno(1);
+        return true;
     }
+    
+    // devuelve si el jugador actual ya ha robado en este turno
+    public boolean haRobadoEnEsteTurno() {
+        return yaHaRobado;
+    }
+    
     //aqui se roba del mazo y se llama solo desde mesa, para cuando chupas cartas
     private Carta robarDelMazo() {
         if (mazoRobo.estaVacio()) {
@@ -277,6 +284,7 @@ public class Mesa {
     public void avanzarTurno(int saltos) {
         int total = jugadores.size();
         if (total== 0) return;
+        yaHaRobado = false;
 
         for (int paso= 0; paso <saltos;paso++) {
             if (direccion == 1) {
