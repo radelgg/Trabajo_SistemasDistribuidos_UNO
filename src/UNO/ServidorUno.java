@@ -16,6 +16,7 @@ public class ServidorUno {
     public static final int MIN_JUGADORES = 2;
     public static final int MAX_JUGADORES = 8;
     public static final long TIEMPO_ESPERA_SEGUNDOS = 60;
+    public static final long TIEMPO_TURNO_SEGUNDOS = 30;
 
     private static final Object LOCK_SALAS = new Object();
     private static final List<SalaPartida> salas = new ArrayList<>();

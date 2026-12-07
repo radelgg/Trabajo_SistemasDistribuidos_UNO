@@ -3,6 +3,8 @@ package UNO;
 import java.io.PrintWriter;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.concurrent.TimeUnit;
 
 public class SalaPartida {
@@ -11,6 +13,8 @@ public class SalaPartida {
     private final Map<String, PrintWriter> salidas = new LinkedHashMap<>();
     private boolean partidaIniciada = false;
     private boolean terminada = false;
+    private static final Timer temporizador = new Timer(true);
+    private TimerTask tareaTurno = null; // cuenta atrás del turno actual
 
     public SalaPartida(int tamanoObjetivo) {
         this.tamanoObjetivo = tamanoObjetivo;
@@ -50,6 +54,7 @@ public class SalaPartida {
             mesa.iniciarPartida();
             partidaIniciada = true;
             difundir("PARTIDA_LISTA|Se han conectado los " + tamanoObjetivo + " jugadores.");
+            empezarCuentaAtras();
             enviarEstadoATodos();
             notifyAll();
         }
@@ -122,6 +127,7 @@ public class SalaPartida {
         if (jugador.numeroCartas() == 1) {
             difundir("INFO|A " + nombre + " solo le queda UNA carta!");
         }
+        empezarCuentaAtras();
         enviarEstadoATodos();
     }
 
@@ -152,6 +158,7 @@ public class SalaPartida {
             return;
         }
         difundir("INFO|" + nombre + " pasa.");
+        empezarCuentaAtras();
         enviarEstadoATodos();
     }
 
@@ -196,8 +203,40 @@ public class SalaPartida {
             terminada = true;
             difundir("FIN|" + mesa.getGanador().getNombre());
         } else {
+        	empezarCuentaAtras();
             enviarEstadoATodos();
         }
+    }
+    
+    
+    // Tiempo límite de cada turno:
+
+    private void empezarCuentaAtras() {
+        if (tareaTurno != null) {
+            tareaTurno.cancel(); // se anula la cuenta atrás del turno anterior
+        }
+        tareaTurno = new TimerTask() {
+            @Override
+            public void run() {
+                tiempoAgotado(this);
+            }
+        };
+        temporizador.schedule(tareaTurno, TimeUnit.SECONDS.toMillis(ServidorUno.TIEMPO_TURNO_SEGUNDOS));
+    }
+
+    private synchronized void tiempoAgotado(TimerTask tarea) {
+        if (terminada || tarea != tareaTurno) {
+            return; // el jugador ha jugado justo a tiempo
+        }
+        Jugador jugador = mesa.getJugadorActual();
+        if (!mesa.haRobadoEnEsteTurno()) {
+            mesa.robarCarta(jugador);
+        }
+        mesa.pasarTurno(jugador);
+
+        difundir("INFO|A " + jugador.getNombre() + " se le ha acabado el tiempo: roba y pasa.");
+        empezarCuentaAtras();
+        enviarEstadoATodos();
     }
     
 
