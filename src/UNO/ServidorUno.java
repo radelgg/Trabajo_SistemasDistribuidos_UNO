@@ -101,6 +101,9 @@ public class ServidorUno {
             } catch (IOException e) {
                 System.err.println("Cliente desconectado: " + e.getMessage());
             }
+            finally {
+                abandonarPartida();
+            }
         }
         
         // devuelve false cuando el cliente quiere desconectarse
@@ -214,6 +217,14 @@ public class ServidorUno {
                 }
             }
             sala.jugar(nombre, indice, color);
+        }
+        
+        private void abandonarPartida() {
+            if (estaJugando()) {
+                sala.abandonar(nombre);
+                limpiarSala(sala);
+            }
+            sala = null;
         }
 
         private boolean estaJugando() {

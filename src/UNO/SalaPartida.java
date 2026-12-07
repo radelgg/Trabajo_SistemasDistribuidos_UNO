@@ -178,6 +178,28 @@ public class SalaPartida {
                 + "|" + mesa.getJugadorActual().getNombre() + "|" + mesa.haRobadoEnEsteTurno()
                 + "|" + jugadores + "|" + mano);
     }
+    
+    // si un jugador se ha ido: se le quita de la partida y se avisa a los demás
+    public synchronized void abandonar(String nombre) {
+        if (terminada || salidas.remove(nombre) == null) {
+            return;
+        }
+        for (Jugador j : mesa.getJugadores()) {
+            if (j.getNombre().equals(nombre)) {
+                mesa.quitarJugador(j);
+                break;
+            }
+        }
+
+        difundir("INFO|" + nombre + " ha abandonado la partida.");
+        if (mesa.hayGanador()) {
+            terminada = true;
+            difundir("FIN|" + mesa.getGanador().getNombre());
+        } else {
+            enviarEstadoATodos();
+        }
+    }
+    
 
     // Métodos auxiliares:
 

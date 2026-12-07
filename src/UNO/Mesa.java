@@ -301,6 +301,30 @@ public class Mesa {
         }
     }
 
+ // saca de la partida a un jugador que se ha ido
+    public void quitarJugador(Jugador jugador) {
+        int posicion = jugadores.indexOf(jugador);
+        if (posicion == -1) {
+            return;
+        }
+        if (posicion == turnoActual) {
+            avanzarTurno(1); // si era su turno, le toca al siguiente
+        }
+        jugadores.remove(posicion);
+        if (posicion < turnoActual) {
+            turnoActual--; // los que iban detrás se han movido un puesto
+        }
+
+        for (Carta c : jugador.getMano()) {
+            mazoRobo.agregarCarta(c); // sus cartas vuelven al mazo
+        }
+        mazoRobo.barajar();
+
+        if (jugadores.size() == 1) {
+            ganador = jugadores.get(0); // si solo queda uno, gana
+        }
+    }
+    
     public void invertirDireccion() {
     	direccion = direccion * -1;
     }
