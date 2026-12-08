@@ -69,8 +69,12 @@ public class ClienteUno {
                         estado.esperarRespuesta();
                         break;
                         
+                    case "6":
+                        mostrarAyuda();
+                        break;
+                        
                     default:
-                        System.out.println("Opcion no valida. Elige un numero del 1 al 5.");
+                        System.out.println("Opcion no valida. Elige un numero del 1 al 6.");
                         break;
                 }
             }
@@ -117,12 +121,39 @@ public class ClienteUno {
             case "ESTADO":
                 out.println(palabras[0]);
                 break;
+            case "AYUDA":
+                mostrarAyuda();
+                break;
             default:
-                System.out.println("Comandos: JUGAR [numero color], ROBAR, PASAR, ESTADO, ABANDONAR");
+                System.out.println("Comandosno valido. Escribe AYUDA para ver como se juega.");
                 break;
         }
     }
 
+    private static void mostrarAyuda() {
+        System.out.println("\n=== COMO SE JUEGA ===");
+        System.out.println("Gana el primero que se queda sin cartas. Empiezas con 7.");
+        System.out.println("En tu turno echa una carta que coincida con la de la mesa en color, numero o simbolo.");
+        System.out.println("Si no puedes, roba una. Si la robada tampoco te sirve, pasa.");
+        System.out.println("Tienes " + ServidorUno.TIEMPO_TURNO_SEGUNDOS + " segundos. Si se acaban, automaticamente robas y pasas.");
+
+        System.out.println("\nQUE ESCRIBIR:");
+        System.out.println("  JUGAR 3        echa tu carta numero 3");
+        System.out.println("  JUGAR 3 ROJO   para cartas especiales (solo con COMODIN y MAS_CUATRO) hay que eligir color");
+        System.out.println("  ROBAR          roba una carta (solo una por turno, esa carta se puede jugar)");
+        System.out.println("  PASAR          pasa el turno (antes tienes que haber robado)");
+        System.out.println("  ESTADO         vuelve a mostrar la mesa y tus cartas");
+        System.out.println("  ABANDONAR      sales de la partida");
+        System.out.println("  AYUDA          muestra esta guia de como jugar");
+
+        System.out.println("\nCARTAS ESPECIALES:");
+        System.out.println("  SALTO          el siguiente pierde su turno");
+        System.out.println("  REVERSA        cambia el sentido (si sois 2, vuelves a jugar tu)");
+        System.out.println("  MAS_DOS        el siguiente roba 2 y pierde su turno");
+        System.out.println("  COMODIN        se puede echar siempre y eliges color");
+        System.out.println("  MAS_CUATRO     se puede echar siempre y eliges color. El siguiente roba 4 y pierde su turno");
+    }
+    
     private static void mostrarMenuPrincipal() {
         System.out.println("\n=== MENU PRINCIPAL UNO ===");
         System.out.println("1. Jugar partida");
@@ -130,6 +161,7 @@ public class ClienteUno {
         System.out.println("3. Cambiar de usuario");
         System.out.println("4. Ver ranking");
         System.out.println("5. Mis partidas");
+        System.out.println("6. Como se juega");
         System.out.print("Elige una opcion: ");
     }
 
