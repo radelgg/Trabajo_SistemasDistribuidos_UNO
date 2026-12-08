@@ -29,7 +29,7 @@ public class ClienteUno {
             lector.start();
 
             estado.esperarRespuesta(); // espera el mensaje de bienvenida
-            estado.setNombre(pedirNombre(scanner));
+            iniciarSesion(scanner, out, estado);
             
             while (estado.getFase() != Fase.DESCONECTADO) {
                 mostrarMenuPrincipal();
@@ -39,7 +39,7 @@ public class ClienteUno {
                     case "1":
                         int numJugadores = pedirNumeroJugadores(scanner);
                         estado.setFase(Fase.ESPERANDO);
-                        out.println("BUSCAR_PARTIDA|" + estado.getNombre() +"|" + numJugadores);
+                        out.println("BUSCAR_PARTIDA|" + numJugadores);
                         estado.esperarRespuesta();
                         if (estado.getFase() == Fase.JUGANDO) {
                         	jugarPartida(scanner, out, estado);
@@ -53,7 +53,7 @@ public class ClienteUno {
                         break;
                         
                     case "3":
-                        estado.setNombre(pedirNombre(scanner));
+                    	iniciarSesion(scanner, out, estado);
                         break;
                         
                     case "4":
@@ -120,19 +120,55 @@ public class ClienteUno {
         System.out.println("\n=== MENU PRINCIPAL UNO ===");
         System.out.println("1. Jugar partida");
         System.out.println("2. Salir");
-        System.out.println("3. Cambiar nombre");
+        System.out.println("3. Cambiar de usuario");
         System.out.println("4. Ver ranking");
         System.out.print("Elige una opcion: ");
     }
 
+    // pregunta hasta que el servidor acepte al usuario
+    private static void iniciarSesion(Scanner scanner, PrintWriter out, EstadoCliente estado) {
+        estado.setNombre("");
+        while (estado.getNombre().isEmpty() && estado.getFase() != Fase.DESCONECTADO) {
+            System.out.println("\n=== BIENVENIDO A UNO ===");
+            System.out.println("1. Ya tengo cuenta");
+            System.out.println("2. Crear cuenta");
+            System.out.println("3. Entrar como invitado");
+            System.out.print("Elige una opcion: ");
+            String opcion = scanner.nextLine().trim();
+
+            String mensaje = null;
+            switch (opcion) {
+                case "1":
+                    System.out.print("Escribe tu id: ");
+                    mensaje = "ENTRAR|" + scanner.nextLine().trim();
+                    break;
+                case "2":
+                    mensaje = "REGISTRAR|" + pedirNombre(scanner);
+                    break;
+                case "3":
+                    mensaje = "INVITADO|" + pedirNombre(scanner);
+                    break;
+                default:
+                    System.out.println("Opcion no valida. Elige 1, 2 o 3.");
+                    break;
+            }
+
+            if (mensaje != null) {
+                estado.setFase(Fase.ESPERANDO);
+                out.println(mensaje);
+                estado.esperarRespuesta();
+            }
+        }
+    }
+    
     private static String pedirNombre(Scanner scanner) {
         while(true){
             System.out.print("\nIntroduce tu nombre: ");
             String nombre = scanner.nextLine().trim();
-            if (!nombre.isEmpty() && !nombre.contains("|")){
+            if (!nombre.isEmpty() && !nombre.contains("|") && !nombre.contains("#")){
                 return nombre;
             }
-            System.out.println("Nombre no valido. No puede estar vacio ni contener '|'.");
+            System.out.println("Nombre no valido. No puede estar vacio ni contener '|' o '#'.");
         }
     }
 
@@ -165,7 +201,9 @@ public class ClienteUno {
         }
 
         public synchronized void setFase(Fase nueva) {
-            fase = nueva;
+        	if (fase != Fase.DESCONECTADO) {
+        		fase = nueva;
+        	}
             notifyAll();
         }
 
@@ -227,6 +265,11 @@ public class ClienteUno {
             switch (partes[0]) {
                 case "BIENVENIDO":
                     System.out.println(texto);
+                    estado.setFase(Fase.MENU);
+                    break;
+                case "SESION":
+                    System.out.println("Has entrado como " + texto);
+                    estado.setNombre(texto);
                     estado.setFase(Fase.MENU);
                     break;
                 case "ESPERANDO":

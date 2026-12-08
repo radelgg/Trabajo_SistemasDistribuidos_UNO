@@ -23,6 +23,7 @@ public class ServidorUno {
 
     public static void main(String[] args) {
         System.out.println("Iniciando servidor UNO en puerto " + PUERTO + "...");
+        Cuentas.cargar();
         ExecutorService pool = Executors.newCachedThreadPool();
 
         try (ServerSocket servidor = new ServerSocket(PUERTO)) {
@@ -114,6 +115,11 @@ public class ServidorUno {
                 case "SALIR":
                     salida.println("ADIOS|Desconectando del servidor...");
                     return false;
+                case "ENTRAR":
+                case "REGISTRAR":
+                case "INVITADO":
+                    iniciarSesion(partes, salida);
+                    break;
                 case "BUSCAR_PARTIDA":
                     buscarPartida(partes, salida);
                     break;
@@ -137,27 +143,59 @@ public class ServidorUno {
             return true;
         }
 
+        // ENTRAR|id   REGISTRAR|nombre   INVITADO|nombre
+        private void iniciarSesion(String[] partes, PrintWriter salida) {
+            if (estaJugando() || partes.length != 2 || partes[1].contains("#")) {
+                salida.println("ERROR|No se ha podido iniciar sesion.");
+                return;
+            }
+
+            if (partes[0].equals("INVITADO")) {
+                nombre = partes[1];
+            } else {
+                int id;
+                if (partes[0].equals("REGISTRAR")) {
+                    id = Cuentas.crear(partes[1]);
+                } else {
+                    try {
+                        id = Integer.parseInt(partes[1]);
+                    } catch (NumberFormatException e) {
+                        salida.println("ERROR|El id tiene que ser un numero.");
+                        return;
+                    }
+                }
+                if (Cuentas.getNombre(id) == null) {
+                    salida.println("ERROR|No existe ninguna cuenta con ese id.");
+                    return;
+                }
+                nombre = Cuentas.getNombre(id) + "#" + id; // por ejemplo Ana#3
+                if (partes[0].equals("REGISTRAR")) {
+                    salida.println("INFO|Tu id es " + id + ". Recuerdalo para la proxima vez.");
+                }
+            }
+            salida.println("SESION|" + nombre);
+        }
+        
         private void buscarPartida(String[] partes, PrintWriter salida) {
         	if (estaJugando()) {
                 salida.println("ERROR|Ya estas en una partida.");
                 return;
             }
         	
-        	if (partes.length != 3) {
+        	if (nombre == null || partes.length != 2) {
                 salida.println("ERROR|Formato de busqueda incorrecto.");
                 return;
             }
 
-            nombre = partes[1].trim();
             int numJugadores;
             try {
-                numJugadores = Integer.parseInt(partes[2].trim());
+                numJugadores = Integer.parseInt(partes[1].trim());
             } catch (NumberFormatException e) {
                 salida.println("ERROR|Numero de jugadores no valido.");
                 return;
             }
 
-            if (nombre.isEmpty() || nombre.contains("|") || numJugadores < MIN_JUGADORES || numJugadores > MAX_JUGADORES) {
+            if (numJugadores < MIN_JUGADORES || numJugadores > MAX_JUGADORES) {
                 salida.println("ERROR|Datos invalidos para buscar partida.");
                 return;
             }

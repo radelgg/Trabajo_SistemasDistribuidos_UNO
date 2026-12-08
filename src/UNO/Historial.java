@@ -30,7 +30,10 @@ public class Historial {
 
     // synchronized: dos partidas pueden terminar a la vez y se guardan en el mismo fichero
     public static synchronized void guardarPartida(String nombreGanador, int numJugadores) {
-        try {
+    	if (!nombreGanador.contains("#")) {
+    	    return; // los invitados no salen en el ranking
+    	}
+    	try {
             Document doc = leerFichero();
 
             Element ganador = doc.createElement("ganador");
