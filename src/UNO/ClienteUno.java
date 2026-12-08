@@ -151,7 +151,7 @@ public class ClienteUno {
         System.out.println("  REVERSA        cambia el sentido (si sois 2, vuelves a jugar tu)");
         System.out.println("  MAS_DOS        el siguiente roba 2 y pierde su turno");
         System.out.println("  COMODIN        se puede echar siempre y eliges color");
-        System.out.println("  MAS_CUATRO     se puede echar siempre y eliges color. El siguiente roba 4 y pierde su turno");
+        System.out.println("  MAS_CUATRO     se puede echar solo si no tienes cartas del color de la mesa. Eliges color. El siguiente roba 4 y pierde su turno");
     }
     
     private static void mostrarMenuPrincipal() {
@@ -299,7 +299,7 @@ public class ClienteUno {
         }
 
         private void procesarMensaje(String linea) {
-            String[] partes = linea.split("\\|", 2); // tipo | resto
+            String[] partes = linea.split("\\|", 2);
             String texto = (partes.length > 1) ? partes[1] : "";
 
             switch (partes[0]) {
@@ -413,9 +413,9 @@ public class ClienteUno {
             if (!p[3].equals(estado.getNombre())) {
                 sb.append("Turno de ").append(p[3]).append(". Espera...");
             } else if (p[4].equals("true")) {
-                sb.append(">> ES TU TURNO: JUGAR numero [COLOR] o PASAR");
+                sb.append(">> ES TU TURNO:");
             } else {
-                sb.append(">> ES TU TURNO: JUGAR numero [COLOR] o ROBAR");
+                sb.append(">> ES TU TURNO:");
             }
             System.out.println(sb);
         }
