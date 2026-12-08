@@ -73,6 +73,7 @@ public class ServidorUno {
     private static class AtenderCliente implements Runnable {
         private final Socket socket;
         private String nombre = null;
+        private int idCuenta = -1; // -1 si es un invitado
         private SalaPartida sala = null;
 
         public AtenderCliente(Socket socket) {
@@ -105,6 +106,7 @@ public class ServidorUno {
             }
             finally {
                 abandonarPartida();
+                cerrarSesion();
             }
         }
         
@@ -122,6 +124,13 @@ public class ServidorUno {
                     break;
                 case "BUSCAR_PARTIDA":
                     buscarPartida(partes, salida);
+                    break;
+                case "PARTIDAS":
+                    if (nombre == null) {
+                        salida.println("ERROR|No has iniciado sesion.");
+                    } else {
+                        salida.println(Cuentas.getPartidas(nombre));
+                    }
                     break;
                 case "RANKING":
                     salida.println(Historial.getRanking());
@@ -142,14 +151,15 @@ public class ServidorUno {
             }
             return true;
         }
-
-        // ENTRAR|id   REGISTRAR|nombre   INVITADO|nombre
+        
         private void iniciarSesion(String[] partes, PrintWriter salida) {
             if (estaJugando() || partes.length != 2 || partes[1].contains("#")) {
                 salida.println("ERROR|No se ha podido iniciar sesion.");
                 return;
             }
 
+            cerrarSesion();
+            
             if (partes[0].equals("INVITADO")) {
                 nombre = partes[1];
             } else {
@@ -168,12 +178,23 @@ public class ServidorUno {
                     salida.println("ERROR|No existe ninguna cuenta con ese id.");
                     return;
                 }
+                if (!Cuentas.conectar(id)) {
+                    salida.println("ERROR|Esa cuenta ya se esta usando en otro cliente.");
+                    return;
+                }
+                idCuenta = id;
                 nombre = Cuentas.getNombre(id) + "#" + id; // por ejemplo Ana#3
                 if (partes[0].equals("REGISTRAR")) {
                     salida.println("INFO|Tu id es " + id + ". Recuerdalo para la proxima vez.");
                 }
             }
             salida.println("SESION|" + nombre);
+        }
+        
+        private void cerrarSesion() {
+            Cuentas.desconectar(idCuenta);
+            idCuenta = -1;
+            nombre = null;
         }
         
         private void buscarPartida(String[] partes, PrintWriter salida) {

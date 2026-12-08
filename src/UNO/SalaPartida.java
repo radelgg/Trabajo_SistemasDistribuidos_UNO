@@ -98,11 +98,9 @@ public class SalaPartida {
         boolean necesitaColor = carta.getColor() == Color.SIN_COLOR;
         if (!mesa.esJugadaValida(jugador, carta)) {
             if (carta.getTipo() == TipoCarta.MAS_CUATRO) {
-                enviar(nombre, "ERROR|Solo puedes jugar un MAS_CUATRO si no tienes cartas de color "
-                        + mesa.getColorActivo() + ".");
+                enviar(nombre, "ERROR|Solo puedes jugar un MAS_CUATRO si no tienes cartas de color " + mesa.getColorActivo() + ".");
             } else {
-                enviar(nombre, "ERROR|No puedes jugar " + carta + " sobre " + mesa.getCartaSuperior()
-                        + " (color " + mesa.getColorActivo() + ").");
+                enviar(nombre, "ERROR|No puedes jugar " + carta + " sobre " + mesa.getCartaSuperior() + " (color " + mesa.getColorActivo() + ").");
             }
             return;
         }
@@ -116,12 +114,11 @@ public class SalaPartida {
             return;
         }
 
-        difundir("INFO|" + nombre + " juega " + carta
-                + (necesitaColor ? " y elige " + colorElegido : "") + ".");
+        difundir("INFO|" + nombre + " juega " + carta + (necesitaColor ? " y elige " + colorElegido : "") + ".");
 
         if (mesa.hayGanador()) {
             terminada = true;
-            Historial.guardarPartida(nombre, tamanoObjetivo);
+            guardarResultados();
             difundir("FIN|" + nombre);
             return;
         }
@@ -198,11 +195,11 @@ public class SalaPartida {
                 break;
             }
         }
-
+        Cuentas.anotarPartida(nombre, "abandonada", tamanoObjetivo);
         difundir("INFO|" + nombre + " ha abandonado la partida.");
         if (mesa.hayGanador()) {
             terminada = true;
-            Historial.guardarPartida(mesa.getGanador().getNombre(), tamanoObjetivo);
+            guardarResultados();
             difundir("FIN|" + mesa.getGanador().getNombre());
         } else {
         	empezarCuentaAtras();
@@ -244,6 +241,15 @@ public class SalaPartida {
 
     // Métodos auxiliares:
 
+    private void guardarResultados() {
+        String ganador = mesa.getGanador().getNombre();
+        Historial.guardarPartida(ganador, tamanoObjetivo);
+        for (String nombre : salidas.keySet()) {
+            String resultado = nombre.equals(ganador) ? "ganada" : "perdida";
+            Cuentas.anotarPartida(nombre, resultado, tamanoObjetivo);
+        }
+    }
+    
     private boolean esSuTurno(String nombre) {
         if (terminada) {
             enviar(nombre, "ERROR|La partida ya ha terminado.");

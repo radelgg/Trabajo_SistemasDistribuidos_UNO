@@ -1,5 +1,6 @@
 package UNO;
 import java.io.BufferedReader;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
@@ -62,8 +63,14 @@ public class ClienteUno {
                         estado.esperarRespuesta();
                         break;
                         
+                    case "5":
+                        estado.setFase(Fase.ESPERANDO);
+                        out.println("PARTIDAS");
+                        estado.esperarRespuesta();
+                        break;
+                        
                     default:
-                        System.out.println("Opcion no valida. Elige 1, 2, 3 o 4.");
+                        System.out.println("Opcion no valida. Elige un numero del 1 al 5.");
                         break;
                 }
             }
@@ -122,6 +129,7 @@ public class ClienteUno {
         System.out.println("2. Salir");
         System.out.println("3. Cambiar de usuario");
         System.out.println("4. Ver ranking");
+        System.out.println("5. Mis partidas");
         System.out.print("Elige una opcion: ");
     }
 
@@ -296,6 +304,10 @@ public class ClienteUno {
                         estado.setFase(Fase.MENU);
                     }
                     break;
+                case "PARTIDAS":
+                    mostrarPartidas(linea.split("\\|"));
+                    estado.setFase(Fase.MENU);
+                    break;
                 case "RANKING":
                     mostrarRanking(linea.split("\\|"));
                     estado.setFase(Fase.MENU);
@@ -319,7 +331,25 @@ public class ClienteUno {
             }
         }
 
-        // RANKING|nombre|victorias|nombre|victorias...
+     
+        private void mostrarPartidas(String[] p) {
+            System.out.println("\n=== PARTIDAS DE " + p[2] + " ===");
+            if (p.length == 3) {
+                System.out.println("Todavia no has jugado ninguna.");
+            }
+            String fichero = "mis_partidas_" + p[1] + ".txt";
+            try (PrintWriter pw = new PrintWriter(new FileWriter(fichero))) {
+                for (int i = 3; i < p.length; i++) {
+                    System.out.println(p[i]);
+                    pw.println(p[i]);
+                }
+                System.out.println("Guardado en " + fichero);
+            } catch (IOException e) {
+                System.out.println("! No se ha podido guardar el fichero: " + e.getMessage());
+            }
+        }
+        
+        // RANKING con nombre y nº de victorias
         private void mostrarRanking(String[] p) {
             System.out.println("\n=== RANKING ===");
             if (p.length == 1) {
