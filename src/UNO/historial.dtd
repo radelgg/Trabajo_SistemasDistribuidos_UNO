@@ -1,0 +1,5 @@
+<!ELEMENT historial (partida*)>
+<!ELEMENT partida (ganador)>
+<!ATTLIST partida fecha CDATA #REQUIRED>
+<!ATTLIST partida jugadores CDATA #REQUIRED>
+<!ELEMENT ganador (#PCDATA)>

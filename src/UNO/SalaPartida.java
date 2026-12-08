@@ -121,6 +121,7 @@ public class SalaPartida {
 
         if (mesa.hayGanador()) {
             terminada = true;
+            Historial.guardarPartida(nombre, tamanoObjetivo);
             difundir("FIN|" + nombre);
             return;
         }
@@ -201,6 +202,7 @@ public class SalaPartida {
         difundir("INFO|" + nombre + " ha abandonado la partida.");
         if (mesa.hayGanador()) {
             terminada = true;
+            Historial.guardarPartida(mesa.getGanador().getNombre(), tamanoObjetivo);
             difundir("FIN|" + mesa.getGanador().getNombre());
         } else {
         	empezarCuentaAtras();
