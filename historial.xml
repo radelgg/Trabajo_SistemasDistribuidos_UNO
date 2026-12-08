@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?><!DOCTYPE historial SYSTEM "src/UNO/historial.dtd">
-<historial><partida fecha="2026-12-08" jugadores="3"><ganador>Juan</ganador></partida></historial>
+<historial><partida fecha="2026-12-08" jugadores="3"><ganador>Juan</ganador></partida><partida fecha="2026-12-08" jugadores="2"><ganador>Juan#1</ganador></partida><partida fecha="2026-12-08" jugadores="2"><ganador>Ana#2</ganador></partida></historial>

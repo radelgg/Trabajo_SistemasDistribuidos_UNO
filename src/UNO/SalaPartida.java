@@ -233,7 +233,7 @@ public class SalaPartida {
         }
         mesa.pasarTurno(jugador);
 
-        difundir("INFO|A " + jugador.getNombre() + " se le ha acabado el tiempo: roba y pasa.");
+        difundir("INFO|A " + jugador.getNombre() + " se le ha acabado el tiempo.");
         empezarCuentaAtras();
         enviarEstadoATodos();
     }
