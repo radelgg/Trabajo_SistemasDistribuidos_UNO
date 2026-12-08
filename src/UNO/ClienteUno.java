@@ -56,8 +56,14 @@ public class ClienteUno {
                         estado.setNombre(pedirNombre(scanner));
                         break;
                         
+                    case "4":
+                        estado.setFase(Fase.ESPERANDO);
+                        out.println("RANKING");
+                        estado.esperarRespuesta();
+                        break;
+                        
                     default:
-                        System.out.println("Opcion no valida. Elige 1, 2 o 3.");
+                        System.out.println("Opcion no valida. Elige 1, 2, 3 o 4.");
                         break;
                 }
             }
@@ -92,7 +98,7 @@ public class ClienteUno {
                     return;
                 }
                 try {
-                    // al usuario se le muestran las cartas desde el 1, el servidor las cuenta desde el 0
+                    // Al usuario se le muestran las cartas desde el 1, el servidor las cuenta desde el 0
                     int indice = Integer.parseInt(palabras[1]) - 1;
                     out.println("JUGAR|" + indice + (palabras.length > 2 ? "|" + palabras[2] : ""));
                 } catch (NumberFormatException e) {
@@ -115,6 +121,7 @@ public class ClienteUno {
         System.out.println("1. Jugar partida");
         System.out.println("2. Salir");
         System.out.println("3. Cambiar nombre");
+        System.out.println("4. Ver ranking");
         System.out.print("Elige una opcion: ");
     }
 
@@ -148,7 +155,7 @@ public class ClienteUno {
     
     
     // Datos compartidos:
-
+    
     private static class EstadoCliente {
         private Fase fase = Fase.ESPERANDO;
         private String nombre = "";
@@ -203,7 +210,9 @@ public class ClienteUno {
                     procesarMensaje(linea);
                 }
             } catch (IOException e) {
-                System.out.println("\nError de conexion: " + e.getMessage());
+            	if (estado.getFase() != Fase.DESCONECTADO) {
+            	    System.out.println("\nError de conexion: " + e.getMessage());
+            	}
             }
             if (estado.getFase() != Fase.DESCONECTADO) {
                 System.out.println("\nSe ha perdido la conexion con el servidor. Pulsa Enter para salir.");
@@ -244,6 +253,10 @@ public class ClienteUno {
                         estado.setFase(Fase.MENU);
                     }
                     break;
+                case "RANKING":
+                    mostrarRanking(linea.split("\\|"));
+                    estado.setFase(Fase.MENU);
+                    break;
                 case "FIN":
                     if (texto.equals(estado.getNombre())) {
                         System.out.println("\n*** ¡HAS GANADO LA PARTIDA! ***");
@@ -263,6 +276,17 @@ public class ClienteUno {
             }
         }
 
+        // RANKING|nombre|victorias|nombre|victorias...
+        private void mostrarRanking(String[] p) {
+            System.out.println("\n=== RANKING ===");
+            if (p.length == 1) {
+                System.out.println("Todavia no hay partidas terminadas.");
+            }
+            for (int i = 1; i + 1 < p.length; i += 2) {
+                System.out.println((i / 2 + 1) + ". " + p[i] + " - victorias: " + p[i + 1]);
+            }
+        }
+        
         // ESTADO|carta de la mesa|color|turno|ya ha robado|jugador:cartas,...|carta,carta,...
         private void mostrarEstado(String[] p) {
             if (p.length != 7) {

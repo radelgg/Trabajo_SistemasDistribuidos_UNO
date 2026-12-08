@@ -117,6 +117,9 @@ public class ServidorUno {
                 case "BUSCAR_PARTIDA":
                     buscarPartida(partes, salida);
                     break;
+                case "RANKING":
+                    salida.println(Historial.getRanking());
+                    break;
                 case "ABANDONAR":
                     abandonarPartida();
                     salida.println("ABANDONADO|Has abandonado la partida.");
